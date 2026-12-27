@@ -64,8 +64,9 @@ by hand:
   ([src/app/api/cron/sync/route.ts](src/app/api/cron/sync/route.ts),
   configured in [vercel.json](vercel.json)) and can also be triggered any time
   from `/admin` ("Sync fixtures & results now").
-- It also creates gameweeks for you — any of gameweek 1 through
-  `PoolConfig.numGameweeks` that don't exist yet, matched against
+- It also creates gameweeks for you — any in the
+  round's range (`PoolConfig.firstGameweek` onwards, `numGameweeks` of them)
+  that don't exist yet, matched against
   football-data.org's matchday number, with the deadline set 30 minutes before
   that gameweek's first kickoff. It never backfills a gameweek whose deadline
   would already have passed (e.g. matchdays played before the pool started).
@@ -80,6 +81,13 @@ by hand:
   (`Team.externalId`) so later syncs don't need to re-match by name.
 - The free football-data.org plan is rate-limited (10 requests/minute) and
   covers this comfortably at once a day.
+
+## Starting a new round
+
+`/admin/config` has a "Start a new round" form. It deletes all gameweeks,
+fixtures, results, picks and chips, clears everyone's paid flag, sets the new
+gameweek range (e.g. 20 to 38), then syncs fixtures. Player logins and teams
+are kept. There is no undo, so back up first if the old round matters.
 
 ## Backing up the database
 

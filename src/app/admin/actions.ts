@@ -34,8 +34,8 @@ export async function createGameweekAction(_prev: ActionState, formData: FormDat
 
 /**
  * Pulls fixtures/kickoffs/results from football-data.org, creating any of
- * gameweeks 1..PoolConfig.numGameweeks that don't exist yet (deadline set 2
- * hours before that gameweek's first kickoff) and syncing fixtures/results
+ * the round's gameweeks (see PoolConfig) that don't exist yet (deadline set 30
+ * minutes before that gameweek's first kickoff) and syncing fixtures/results
  * for every gameweek with matching data. Only adjusts the deadline of
  * gameweeks it created itself - one the admin made or hand-edited keeps
  * whatever deadline was set for it. Then auto-assigns a pick (alphabetically
@@ -447,6 +447,7 @@ export async function updateConfigAction(_prev: ActionState, formData: FormData)
   await requireAdmin();
   const poolName = String(formData.get("poolName") ?? "").trim();
   const entryFeeEuro = Number(formData.get("entryFeeEuro"));
+  const firstGameweek = Number(formData.get("firstGameweek"));
   const numGameweeks = Number(formData.get("numGameweeks"));
   const first = Number(formData.get("splitFirst"));
   const second = Number(formData.get("splitSecond"));
@@ -454,6 +455,7 @@ export async function updateConfigAction(_prev: ActionState, formData: FormData)
 
   if (!poolName) return fail("Enter a pool name.");
   if (!entryFeeEuro || entryFeeEuro <= 0) return fail("Enter a valid entry fee.");
+  if (!Number.isInteger(firstGameweek) || firstGameweek < 1) return fail("Enter a valid first gameweek.");
   if (!numGameweeks || numGameweeks <= 0) return fail("Enter a valid number of gameweeks.");
 
   const total = (first || 0) + (second || 0) + (third || 0);
@@ -466,11 +468,12 @@ export async function updateConfigAction(_prev: ActionState, formData: FormData)
 
   await prisma.poolConfig.upsert({
     where: { id: "singleton" },
-    update: { poolName, entryFeeEuro, numGameweeks, payoutSplit: JSON.stringify(payoutSplit) },
+    update: { poolName, entryFeeEuro, firstGameweek, numGameweeks, payoutSplit: JSON.stringify(payoutSplit) },
     create: {
       id: "singleton",
       poolName,
       entryFeeEuro,
+      firstGameweek,
       numGameweeks,
       payoutSplit: JSON.stringify(payoutSplit),
     },
@@ -480,4 +483,51 @@ export async function updateConfigAction(_prev: ActionState, formData: FormData)
   revalidatePath("/rules");
   revalidatePath("/standings");
   return ok("Pool settings updated.");
+}
+
+/**
+ * Wipes the current round and points the pool at a new range of gameweeks.
+ * Keeps players (and their passcodes), teams, and the other pool settings;
+ * deletes all gameweeks (cascading to fixtures, picks and chips) and clears
+ * everyone's paid flag. Irreversible, so the admin has to type RESET. Then
+ * runs a sync so the new gameweeks are open for picks straight away.
+ */
+export async function startNewRoundAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const firstGameweek = Number(formData.get("firstGameweek"));
+  const lastGameweek = Number(formData.get("lastGameweek"));
+  const validGameweek = (n: number) => Number.isInteger(n) && n >= 1 && n <= 38;
+  if (!validGameweek(firstGameweek) || !validGameweek(lastGameweek) || lastGameweek < firstGameweek) {
+    return fail("Enter a first and last gameweek between 1 and 38.");
+  }
+  if (String(formData.get("confirm") ?? "").trim() !== "RESET") {
+    return fail("Type RESET in capitals to confirm. Nothing was deleted.");
+  }
+
+  const numGameweeks = lastGameweek - firstGameweek + 1;
+  await prisma.$transaction([
+    prisma.gameweek.deleteMany(),
+    prisma.player.updateMany({ data: { paid: false } }),
+    prisma.poolConfig.upsert({
+      where: { id: "singleton" },
+      update: { firstGameweek, numGameweeks },
+      create: { id: "singleton", firstGameweek, numGameweeks },
+    }),
+  ]);
+
+  let result: ActionState;
+  try {
+    const summary = await syncFromFootballData();
+    const message = `New round started: ${summary.gameweeksCreated} gameweek(s) and ${summary.fixturesCreated} fixture(s) added.`;
+    result =
+      summary.unmatchedTeams.length > 0
+        ? fail(`${message} Couldn't match: ${summary.unmatchedTeams.join(", ")}. Add them under Teams, then sync again.`)
+        : ok(message);
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : "unknown error";
+    result = fail(`Old round deleted, but the fixture sync failed (${reason}). Run the sync again from Admin.`);
+  }
+
+  revalidatePath("/", "layout");
+  return result;
 }

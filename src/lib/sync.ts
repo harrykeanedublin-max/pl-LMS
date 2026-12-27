@@ -46,8 +46,8 @@ export interface SyncSummary {
 /**
  * Syncs fixtures/kickoffs/results from football-data.org into every Gameweek
  * whose number has matches for it (matched by number == football-data
- * matchday), creating gameweeks 1..PoolConfig.numGameweeks that don't exist
- * yet with their deadline set 30 minutes before that gameweek's first kickoff.
+ * matchday), creating any of the round's gameweeks (PoolConfig.numGameweeks of
+ * them, starting at PoolConfig.firstGameweek) that don't exist yet with their deadline set 30 minutes before that gameweek's first kickoff.
  * Only ever touches the deadline of gameweeks it created itself
  * (Gameweek.autoManaged) - one the admin created or hand-edited is synced for
  * fixtures/results but its deadline is left alone. Backfills Team.externalId
@@ -102,8 +102,9 @@ export async function syncFromFootballData(): Promise<SyncSummary> {
   const firstKickoff = (matches: FDMatch[]) =>
     new Date(Math.min(...matches.map((m) => new Date(m.utcDate).getTime())));
 
-  const numGameweeks = poolConfig?.numGameweeks ?? 0;
-  for (let number = 1; number <= numGameweeks; number += 1) {
+  const firstGameweek = poolConfig?.firstGameweek ?? 1;
+  const lastGameweek = firstGameweek + (poolConfig?.numGameweeks ?? 0) - 1;
+  for (let number = firstGameweek; number <= lastGameweek; number += 1) {
     if (gameweekByNumber.has(number)) continue;
     const matches = matchesByMatchday.get(number);
     if (!matches || matches.length === 0) continue;

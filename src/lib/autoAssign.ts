@@ -12,7 +12,8 @@ export interface AutoAssignSummary {
  * pick is marked autoAssigned so scoring always counts it as zero (see
  * pointsForPick), but it still uses up that team for the rest of the season
  * like any other pick. Safe to run repeatedly - a player who already has a
- * pick for a gameweek (real or previously auto-assigned) is left alone.
+ * pick for a gameweek (real or previously auto-assigned) is left alone, and
+ * so is anyone who only signed up after that gameweek's deadline.
  */
 export async function autoAssignMissedPicks(): Promise<AutoAssignSummary> {
   const [gameweeks, players, teams, allPicks] = await Promise.all([
@@ -41,6 +42,7 @@ export async function autoAssignMissedPicks(): Promise<AutoAssignSummary> {
   for (const gameweek of gameweeks) {
     for (const player of players) {
       if (pickedGameweeksByPlayer.get(player.id)?.has(gameweek.id)) continue;
+      if (player.createdAt > gameweek.deadline) continue;
 
       const usedTeamIds = usedTeamIdsByPlayer.get(player.id) ?? new Set<string>();
       const team = teams.find((t) => !usedTeamIds.has(t.id));

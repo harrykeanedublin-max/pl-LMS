@@ -58,7 +58,7 @@ export default async function DashboardPage() {
   const player = await requirePlayer();
   const now = new Date();
 
-  const [currentGameweek, allTeams, myPicks, myChipUsages, previousGameweek] = await Promise.all([
+  const [currentGameweek, allTeams, myPicks, myChipUsages, previousGameweek, config] = await Promise.all([
     // "Coming up": whichever gameweek is currently open for picks - its
     // fixture schedule isn't sensitive (it's already public on /fixtures),
     // only picks are, so this doesn't need the reveal gating below.
@@ -89,6 +89,7 @@ export default async function DashboardPage() {
         fixtures: { include: { homeTeam: true, awayTeam: true }, orderBy: [{ kickoff: "asc" }, { id: "asc" }] },
       },
     }),
+    prisma.poolConfig.findUnique({ where: { id: "singleton" } }),
   ]);
 
   const usedTeamIdsElsewhere = new Set(
@@ -133,7 +134,7 @@ export default async function DashboardPage() {
     <div className="flex flex-col gap-10">
       {!player.paid && (
         <div className="rounded-md border border-mustard bg-mustard/10 px-4 py-3 text-sm text-forest-dark">
-          You&apos;re marked as not yet paid for this pool. Sort your €20 entry with the organiser.
+          You&apos;re marked as not yet paid for this pool. Sort your €{config?.entryFeeEuro ?? 20} entry with the organiser.
         </div>
       )}
 

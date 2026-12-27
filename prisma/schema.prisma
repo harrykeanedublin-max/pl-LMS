@@ -108,6 +108,9 @@ model PoolConfig {
   id           String @id @default("singleton")
   poolName     String @default("Premier League Pick'em")
   entryFeeEuro Int    @default(20)
+  // The round covers numGameweeks PL matchdays starting at firstGameweek
+  // (e.g. 20 and 19 for the second half of the season, gameweeks 20-38).
+  firstGameweek Int   @default(1)
   numGameweeks Int    @default(19)
   // JSON map of finishing position -> share of the pot, e.g. {"1":0.7,"2":0.2,"3":0.1}
   payoutSplit  String @default("{\"1\":0.7,\"2\":0.2,\"3\":0.1}")

@@ -8,6 +8,7 @@ const initialState: ActionState = {};
 export default function ConfigForm({
   poolName,
   entryFeeEuro,
+  firstGameweek,
   numGameweeks,
   splitFirst,
   splitSecond,
@@ -15,6 +16,7 @@ export default function ConfigForm({
 }: {
   poolName: string;
   entryFeeEuro: number;
+  firstGameweek: number;
   numGameweeks: number;
   splitFirst: number;
   splitSecond: number;
@@ -40,6 +42,18 @@ export default function ConfigForm({
           type="number"
           min={1}
           defaultValue={entryFeeEuro}
+          required
+          className="rounded-md border border-line px-3 py-2"
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="font-medium text-ink">First gameweek</span>
+        <input
+          name="firstGameweek"
+          type="number"
+          min={1}
+          max={38}
+          defaultValue={firstGameweek}
           required
           className="rounded-md border border-line px-3 py-2"
         />

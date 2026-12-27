@@ -4,11 +4,14 @@ export default async function RulesPage() {
   const config = await prisma.poolConfig.findUnique({ where: { id: "singleton" } });
   const payoutSplit: Record<string, number> = config ? JSON.parse(config.payoutSplit) : {};
 
+  const firstGameweek = config?.firstGameweek ?? 1;
+  const numGameweeks = config?.numGameweeks ?? 19;
+
   return (
     <div className="max-w-2xl flex flex-col gap-6">
       <div>
         <h1 className="font-display text-xl text-ink mb-1">{config?.poolName ?? "Premier League Pick'em"}</h1>
-        <p className="text-sub text-sm">Entry: €{config?.entryFeeEuro ?? 20} · {config?.numGameweeks ?? 19} gameweeks</p>
+        <p className="text-sub text-sm">Entry: €{config?.entryFeeEuro ?? 20} · {numGameweeks} gameweeks (GW{firstGameweek} to GW{firstGameweek + numGameweeks - 1})</p>
       </div>
 
       <section>

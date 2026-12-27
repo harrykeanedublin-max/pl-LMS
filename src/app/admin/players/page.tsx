@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { setPlayerPaidAction, setPlayerAdminAction } from "../actions";
 import ResetPasscodeForm from "@/components/admin/ResetPasscodeForm";
+import RemovePlayerButton from "@/components/admin/RemovePlayerButton";
 
 export default async function AdminPlayersPage() {
   const me = await requireAdmin();
@@ -17,6 +18,7 @@ export default async function AdminPlayersPage() {
             <th className="py-2 pr-4">Name</th>
             <th className="py-2 pr-4">Paid</th>
             <th className="py-2 pr-4">Admin</th>
+            <th className="py-2 pr-4"></th>
             <th className="py-2 pr-4"></th>
           </tr>
         </thead>
@@ -50,6 +52,9 @@ export default async function AdminPlayersPage() {
                 </td>
                 <td className="py-2 pr-4">
                   <ResetPasscodeForm playerId={p.id} />
+                </td>
+                <td className="py-2 pr-4">
+                  {p.id !== me.id && <RemovePlayerButton playerId={p.id} playerName={p.name} />}
                 </td>
               </tr>
             );

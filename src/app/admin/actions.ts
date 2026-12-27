@@ -358,6 +358,21 @@ export async function setPlayerAdminAction(playerId: string, isAdmin: boolean): 
   revalidatePath("/admin/players");
 }
 
+/** Deletes a player for good; their picks and chip usages go with them (cascade). */
+export async function removePlayerAction(
+  playerId: string,
+  _prev: ActionState,
+  _formData: FormData
+): Promise<ActionState> {
+  const me = await requireAdmin();
+  if (playerId === me.id) return fail("You can't remove yourself.");
+
+  // deleteMany so a double tap on an already-removed player isn't an error.
+  await prisma.player.deleteMany({ where: { id: playerId } });
+  revalidatePath("/", "layout");
+  return ok("Player removed.");
+}
+
 export async function resetPlayerPasscodeAction(
   playerId: string,
   _prev: ActionState,

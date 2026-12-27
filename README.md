@@ -68,7 +68,8 @@ by hand:
   round's range (`PoolConfig.firstGameweek` onwards, `numGameweeks` of them)
   that don't exist yet, matched against
   football-data.org's matchday number, with the deadline set 30 minutes before
-  that gameweek's first kickoff. It never backfills a gameweek whose deadline
+  that gameweek's first kickoff. Matches brought forward to well before the
+  rest (e.g. for a cup final) are ignored when working that out. It never backfills a gameweek whose deadline
   would already have passed (e.g. matchdays played before the pool started).
 - If a fixture gets rearranged (TV pick, postponement) before its deadline
   passes, the sync moves the deadline to match — but only for a gameweek it
@@ -81,6 +82,11 @@ by hand:
   (`Team.externalId`) so later syncs don't need to re-match by name.
 - The free football-data.org plan is rate-limited (10 requests/minute) and
   covers this comfortably at once a day.
+
+Once a match has kicked off, its teams can't be picked for that gameweek and
+existing picks of them are locked, even if the gameweek itself is still open.
+The pick page lists any matches moved well before or after the rest. See
+[src/lib/schedule.ts](src/lib/schedule.ts).
 
 ## Starting a new round
 

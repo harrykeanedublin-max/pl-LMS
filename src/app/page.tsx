@@ -3,6 +3,8 @@ import { requirePlayer } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import PickForm, { type ChipStatus } from "@/components/PickForm";
 import TeamCrest from "@/components/TeamCrest";
+import MovedFixtures from "@/components/MovedFixtures";
+import { startedTeamIds } from "@/lib/schedule";
 import { CHIP_LABEL, pointsForPick, resultForTeam } from "@/lib/scoring";
 import { formatIrishDateTime, formatIrishKickoff } from "@/lib/time";
 
@@ -95,13 +97,15 @@ export default async function DashboardPage() {
   const usedTeamIdsElsewhere = new Set(
     myPicks.filter((p) => p.gameweekId !== currentGameweek?.id).map((p) => p.teamId)
   );
+  const startedTeams = startedTeamIds(currentGameweek?.fixtures ?? [], now);
   const availableTeams = allTeams
-    .filter((t) => !usedTeamIdsElsewhere.has(t.id))
+    .filter((t) => !usedTeamIdsElsewhere.has(t.id) && !startedTeams.has(t.id))
     .map((t) => ({ id: t.id, name: t.name, crestUrl: t.crestUrl }));
 
   const picksThisWeek = currentGameweek
     ? myPicks.filter((p) => p.gameweekId === currentGameweek.id)
     : [];
+  const pickIsLocked = picksThisWeek.some((p) => startedTeams.has(p.teamId));
 
   function chipStatus(chipType: ChipType): ChipStatus {
     const usage = myChipUsages.find((c) => c.chipType === chipType);
@@ -154,16 +158,24 @@ export default async function DashboardPage() {
             <p className="text-sub mb-6">
               Deadline: {formatIrishDateTime(currentGameweek.deadline)}
             </p>
-            <PickForm
-              key={picksThisWeek.map((p) => p.teamId).join(",")}
-              gameweekId={currentGameweek.id}
-              availableTeams={availableTeams}
-              currentTeam1Id={picksThisWeek[0]?.teamId}
-              currentTeam2Id={picksThisWeek[1]?.teamId}
-              doubleUp={chipStatus(ChipType.DOUBLE_UP)}
-              gamble={chipStatus(ChipType.GAMBLE)}
-              cleanSheet={chipStatus(ChipType.CLEAN_SHEET)}
-            />
+            <MovedFixtures fixtures={currentGameweek.fixtures} now={now} />
+            {pickIsLocked ? (
+              <p className="text-sm text-ink">
+                Your pick is locked: {picksThisWeek.map((p) => p.team.name).join(" and ")}. The match has
+                already kicked off, so it can&apos;t be changed.
+              </p>
+            ) : (
+              <PickForm
+                key={picksThisWeek.map((p) => p.teamId).join(",")}
+                gameweekId={currentGameweek.id}
+                availableTeams={availableTeams}
+                currentTeam1Id={picksThisWeek[0]?.teamId}
+                currentTeam2Id={picksThisWeek[1]?.teamId}
+                doubleUp={chipStatus(ChipType.DOUBLE_UP)}
+                gamble={chipStatus(ChipType.GAMBLE)}
+                cleanSheet={chipStatus(ChipType.CLEAN_SHEET)}
+              />
+            )}
           </>
         ) : (
           <p className="text-sub">

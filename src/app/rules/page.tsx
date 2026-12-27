@@ -21,6 +21,15 @@ export default async function RulesPage() {
           <li>You can never pick the same team twice across the whole pool.</li>
           <li>Picks lock at the gameweek deadline set by the organiser.</li>
           <li>
+            If a match is moved to well before the rest of its gameweek, the deadline stays with the
+            main block of matches. Once that match kicks off, its teams can&apos;t be picked for that
+            gameweek, and anyone who already picked one can&apos;t change it.
+          </li>
+          <li>
+            If a match is postponed, it still counts for its original gameweek. Your pick stands and the
+            points are added once it&apos;s played.
+          </li>
+          <li>
             Miss a deadline and you&apos;re auto-assigned whichever of your remaining teams comes
             first alphabetically — it&apos;s used up like any other pick, but scores zero no matter
             the result.

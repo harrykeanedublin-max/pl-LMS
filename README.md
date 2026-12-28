@@ -8,7 +8,10 @@ pool). Wins score 3 points, draws 1, losses 0. Three one-time chips add variety:
 - **Gamble** — that gameweek's pick scores win 6 / draw 0 / loss -3 instead of the normal scoring.
 - **Clean sheet** — +2 points if your picked team doesn't concede.
 
-Players sign in with a name + passcode (no email required). The pool organiser signs
+Players sign in with their email: the app sends a 6-digit code, and signing in lasts 180
+days. Players from before email sign-in use their name and passcode once more, then add
+their email (or the organiser adds it from `/admin/players`). Admins keep a passcode as a
+fallback in case email stops sending. The pool organiser signs
 up with the `ADMIN_SETUP_CODE` to get admin rights, then manages gameweeks, fixtures,
 results, teams, and who's paid from `/admin`.
 
@@ -18,6 +21,7 @@ results, teams, and who's paid from `/admin`.
 2. Copy `.env.example` to `.env` and fill in:
    - `DATABASE_URL` / `DIRECT_URL` — a Postgres connection string (see below)
    - `SESSION_SECRET` — a random 64-char hex string (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
+   - `GMAIL_USER` / `GMAIL_APP_PASSWORD` — the Gmail account sign-in codes are sent from (see `.env.example`)
    - `ADMIN_SETUP_CODE` — a one-time code you'll enter when you register, to become admin
 3. Push the schema and seed the 20 PL teams:
    ```
@@ -105,7 +109,7 @@ npm run db:backup
 ```
 
 Dumps every table to a timestamped JSON file under `backups/` (gitignored -
-it contains player passcode hashes, never commit it). Worth running before
+it contains player emails and passcode hashes, never commit it). Worth running before
 any risky manual change to the production database.
 
 ```bash

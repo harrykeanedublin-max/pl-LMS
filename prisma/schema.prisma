@@ -12,12 +12,29 @@ model Player {
   id           String      @id @default(cuid())
   name         String      @unique
   nameLower    String      @unique
-  passcodeHash String
+  // What players sign in with (a code is emailed to it). Null for anyone from
+  // before email sign-in who hasn't added theirs yet. Always lower case.
+  email        String?     @unique
+  // Only set for players from before email sign-in, and admins as a fallback.
+  passcodeHash String?
   isAdmin      Boolean     @default(false)
   paid         Boolean     @default(false)
   createdAt    DateTime    @default(now())
   picks        Pick[]
   chipUsages   ChipUsage[]
+}
+
+// A sign-in code sent to an email address. Rows are kept for a day, to limit
+// how many codes can be requested, then cleared out.
+model LoginCode {
+  id        String   @id @default(cuid())
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
 }
 
 model Team {

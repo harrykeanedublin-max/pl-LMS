@@ -1,6 +1,8 @@
 import { ChipType, type Fixture, type Team } from "@prisma/client";
 import { requirePlayer } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { emailIsConfigured } from "@/lib/email";
+import Link from "next/link";
 import PickForm, { type ChipStatus } from "@/components/PickForm";
 import TeamCrest from "@/components/TeamCrest";
 import MovedFixtures from "@/components/MovedFixtures";
@@ -136,6 +138,14 @@ export default async function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-10">
+      {!player.email && emailIsConfigured() && (
+        <div className="rounded-md border border-mustard bg-mustard/10 px-4 py-3 text-sm text-forest-dark">
+          <Link href="/email" className="font-medium underline">
+            Add your email
+          </Link>{" "}
+          to sign in with a code from now on, instead of a passcode.
+        </div>
+      )}
       {!player.paid && (
         <div className="rounded-md border border-mustard bg-mustard/10 px-4 py-3 text-sm text-forest-dark">
           You&apos;re marked as not yet paid for this pool. Sort your €{config?.entryFeeEuro ?? 20} entry with the organiser.

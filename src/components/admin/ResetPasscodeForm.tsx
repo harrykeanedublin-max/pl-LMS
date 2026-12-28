@@ -13,20 +13,20 @@ export default function ResetPasscodeForm({ playerId }: { playerId: string }) {
   if (!open) {
     return (
       <button onClick={() => setOpen(true)} className="text-sub hover:underline">
-        Reset passcode
+        Set passcode
       </button>
     );
   }
 
   return (
-    <form action={formAction} className="inline-flex items-center gap-2">
+    <form action={formAction} className="flex flex-col items-start gap-2">
       <input
         name="passcode"
         type="text"
         placeholder="New passcode"
         required
         minLength={4}
-        className="rounded-md border border-line px-2 py-1 text-sm"
+        className="w-28 rounded-md border border-line px-2 py-1 text-sm"
       />
       <button
         type="submit"

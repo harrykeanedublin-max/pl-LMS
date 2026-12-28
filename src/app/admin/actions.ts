@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin, hashPasscode } from "@/lib/auth";
+import { parseEmail } from "@/lib/loginCodes";
 import { fetchCrestUrl } from "@/lib/crests";
 import { irishLocalToUtc } from "@/lib/time";
 import { syncFromFootballData } from "@/lib/sync";
@@ -373,19 +374,39 @@ export async function removePlayerAction(
   return ok("Player removed.");
 }
 
+/** Sets the address a player's sign-in codes go to, for anyone who can't add it themselves. */
+export async function setPlayerEmailAction(
+  playerId: string,
+  _prev: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  await requireAdmin();
+  const email = parseEmail(formData.get("email"));
+  if (!email) return fail("Enter a valid email address.");
+  const taken = await prisma.player.findUnique({ where: { email } });
+  if (taken && taken.id !== playerId) return fail(`${taken.name} already uses that email.`);
+
+  await prisma.player.update({ where: { id: playerId }, data: { email } });
+  revalidatePath("/admin/players");
+  return ok("Email saved.");
+}
+
+/** Sets an admin's fallback passcode. Everyone else signs in by email. */
 export async function resetPlayerPasscodeAction(
   playerId: string,
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
   await requireAdmin();
+  const player = await prisma.player.findUnique({ where: { id: playerId } });
+  if (!player?.isAdmin) return fail("Only admins have a passcode. Add an email for this player instead.");
   const passcode = String(formData.get("passcode") ?? "");
   if (passcode.length < 4) return fail("Passcode must be at least 4 characters.");
 
   const passcodeHash = await hashPasscode(passcode);
   await prisma.player.update({ where: { id: playerId }, data: { passcodeHash } });
   revalidatePath("/admin/players");
-  return ok("Passcode reset. Tell them their new passcode.");
+  return ok("Passcode set.");
 }
 
 function parseAliases(raw: string): string[] {

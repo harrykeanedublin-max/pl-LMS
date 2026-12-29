@@ -8,6 +8,8 @@ import { fetchCrestUrl } from "@/lib/crests";
 import { irishLocalToUtc } from "@/lib/time";
 import { syncFromFootballData } from "@/lib/sync";
 import { autoAssignMissedPicks } from "@/lib/autoAssign";
+import { emailIsConfigured } from "@/lib/email";
+import { emailBackup } from "@/lib/emailBackup";
 
 export interface ActionState {
   error?: string;
@@ -566,4 +568,15 @@ export async function startNewRoundAction(_prev: ActionState, formData: FormData
 
   revalidatePath("/", "layout");
   return result;
+}
+
+export async function emailBackupAction(_prev: ActionState, _formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  if (!emailIsConfigured()) return fail("Email isn't set up, so there's nowhere to send a backup.");
+  try {
+    return ok(`Backup sent: ${await emailBackup()}.`);
+  } catch (err) {
+    console.error("Backup failed:", err instanceof Error ? err.message : err);
+    return fail("Couldn't send the backup. Try again shortly.");
+  }
 }

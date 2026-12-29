@@ -6,43 +6,20 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { backupFilename, createBackup, describeBackup } from "../src/lib/backup";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const [players, teams, gameweeks, fixtures, chipUsages, picks, poolConfigs] = await Promise.all([
-    prisma.player.findMany(),
-    prisma.team.findMany(),
-    prisma.gameweek.findMany(),
-    prisma.fixture.findMany(),
-    prisma.chipUsage.findMany(),
-    prisma.pick.findMany(),
-    prisma.poolConfig.findMany(),
-  ]);
-
-  const backup = {
-    takenAt: new Date().toISOString(),
-    players,
-    teams,
-    gameweeks,
-    fixtures,
-    chipUsages,
-    picks,
-    poolConfigs,
-  };
+  const backup = await createBackup(prisma);
 
   const dir = join(process.cwd(), "backups");
   mkdirSync(dir, { recursive: true });
-  const filename = `backup-${backup.takenAt.replace(/[:.]/g, "-")}.json`;
-  const path = join(dir, filename);
+  const path = join(dir, backupFilename(backup));
   writeFileSync(path, JSON.stringify(backup, null, 2));
 
   console.log(`Backup written to ${path}`);
-  console.log(
-    `players=${players.length} teams=${teams.length} gameweeks=${gameweeks.length} ` +
-      `fixtures=${fixtures.length} chipUsages=${chipUsages.length} picks=${picks.length} ` +
-      `poolConfigs=${poolConfigs.length}`
-  );
+  console.log(describeBackup(backup));
 }
 
 main()

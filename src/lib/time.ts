@@ -74,3 +74,16 @@ export function formatIrishKickoff(date: Date | null): string {
     hour12: false,
   });
 }
+
+/** "2 days 4 hrs", "3 hrs 20 mins", "12 mins" - the two largest units that matter. */
+export function formatTimeLeft(ms: number): string {
+  if (ms <= 0) return "Closed";
+  const totalMinutes = Math.floor(ms / 60_000);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  const unit = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  if (days > 0) return unit(days, "day", "days") + (hours ? ` ${unit(hours, "hr", "hrs")}` : "");
+  if (hours > 0) return unit(hours, "hr", "hrs") + (minutes ? ` ${unit(minutes, "min", "mins")}` : "");
+  return minutes > 0 ? unit(minutes, "min", "mins") : "Under a minute";
+}

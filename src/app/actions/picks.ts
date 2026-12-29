@@ -32,6 +32,7 @@ export async function saveGoalsPredictionAction(_prev: PickFormState, formData: 
 
   await prisma.player.update({ where: { id: player.id }, data: { goalsPrediction: goals } });
   revalidatePath("/");
+  revalidatePath("/pick");
   return { success: "Prediction saved." };
 }
 
@@ -112,5 +113,6 @@ export async function submitPicksAction(
   ]);
 
   revalidatePath("/");
+  revalidatePath("/pick");
   return { success: "Pick saved." };
 }

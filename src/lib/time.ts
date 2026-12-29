@@ -87,3 +87,13 @@ export function formatTimeLeft(ms: number): string {
   if (hours > 0) return unit(hours, "hr", "hrs") + (minutes ? ` ${unit(minutes, "min", "mins")}` : "");
   return minutes > 0 ? unit(minutes, "min", "mins") : "Under a minute";
 }
+
+/** Just the time, e.g. "19:00". */
+export function formatIrishTime(date: Date): string {
+  return date.toLocaleTimeString("en-GB", { timeZone: LEAGUE_TIMEZONE, hour: "2-digit", minute: "2-digit" });
+}
+
+export function isSameIrishDay(a: Date, b: Date): boolean {
+  const day = (d: Date) => d.toLocaleDateString("en-GB", { timeZone: LEAGUE_TIMEZONE });
+  return day(a) === day(b);
+}

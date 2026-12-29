@@ -60,3 +60,24 @@ export async function sendBackupEmail(backup: {
     attachments: [{ filename: backup.filename, content: backup.content, contentType: "application/json" }],
   });
 }
+
+export interface Reminder {
+  to: string;
+  subject: string;
+  text: string;
+}
+
+/** Sends one email per player, so nobody sees anyone else's address. One failing doesn't stop the rest. */
+export async function sendReminderEmails(reminders: Reminder[]): Promise<{ sent: number; failed: number }> {
+  let failed = 0;
+  for (const { to, subject, text } of reminders) {
+    try {
+      const { transport, from } = connect();
+      await transport.sendMail({ from, to: { name: "", address: to }, subject, text });
+    } catch (err) {
+      failed += 1;
+      console.error("A deadline reminder failed:", err instanceof Error ? err.message : err);
+    }
+  }
+  return { sent: reminders.length - failed, failed };
+}

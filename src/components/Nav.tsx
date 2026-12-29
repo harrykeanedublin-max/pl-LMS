@@ -22,6 +22,7 @@ export default async function Nav() {
         { href: "/standings", label: "Standings" },
         { href: "/table", label: "PL Table" },
         { href: "/rules", label: "Rules" },
+        { href: "/email", label: "Email" },
         ...(session.isAdmin ? [{ href: "/admin", label: "Admin", admin: true }] : []),
       ]
     : [
@@ -37,7 +38,7 @@ export default async function Nav() {
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden sm:flex items-center gap-5 text-sm">
+        <nav className="hidden lg:flex items-center gap-5 text-sm">
           {links.map((l) => (
             <Link
               key={l.href}

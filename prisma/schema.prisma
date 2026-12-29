@@ -21,6 +21,8 @@ model Player {
   paid         Boolean     @default(false)
   // Tie-break: total goals this player predicted for the round's matches.
   goalsPrediction Int?
+  // Email on the morning of a deadline if they haven't picked yet.
+  wantsReminders Boolean  @default(true)
   createdAt    DateTime    @default(now())
   picks        Pick[]
   chipUsages   ChipUsage[]
@@ -66,6 +68,8 @@ model Gameweek {
   // creating a gameweek, or editing its deadline by hand, leaves this false so
   // the sync never overwrites an admin's own choice.
   autoManaged Boolean     @default(false)
+  // Set when the deadline-day reminders go out, so they only ever go once.
+  remindersSentAt DateTime?
   fixtures   Fixture[]
   picks      Pick[]
   chipUsages ChipUsage[]

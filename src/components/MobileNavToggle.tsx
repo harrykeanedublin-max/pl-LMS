@@ -25,7 +25,7 @@ export default function MobileNavToggle({ children }: { children: React.ReactNod
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? "Close menu" : "Open menu"}
-        className="sm:hidden p-2 -mr-2 text-white"
+        className="lg:hidden p-2 -mr-2 text-white"
       >
         {open ? (
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -38,7 +38,7 @@ export default function MobileNavToggle({ children }: { children: React.ReactNod
         )}
       </button>
       {open && (
-        <div className="sm:hidden absolute left-0 right-0 top-14 bg-forest border-t border-forest-dark shadow-lg z-10">
+        <div className="lg:hidden absolute left-0 right-0 top-14 bg-forest border-t border-forest-dark shadow-lg z-10">
           <nav className="flex flex-col px-4 py-3 gap-1 text-sm">{children}</nav>
         </div>
       )}

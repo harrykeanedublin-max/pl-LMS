@@ -8,7 +8,10 @@ pool). Wins score 3 points, draws 1, losses 0. Three one-time chips add variety:
 - **Gamble** — that gameweek's pick scores win 6 / draw 0 / loss -3 instead of the normal scoring.
 - **Clean sheet** — +2 points if your picked team doesn't concede.
 
-Players sign in with a name + passcode (no email required). The pool organiser signs
+Players sign in with their email: the app sends a 6-digit code, and signing in lasts 180
+days. Players from before email sign-in use their name and passcode once more, then add
+their email (or the organiser adds it from `/admin/players`). Admins keep a passcode as a
+fallback in case email stops sending. The pool organiser signs
 up with the `ADMIN_SETUP_CODE` to get admin rights, then manages gameweeks, fixtures,
 results, teams, and who's paid from `/admin`.
 
@@ -18,6 +21,7 @@ results, teams, and who's paid from `/admin`.
 2. Copy `.env.example` to `.env` and fill in:
    - `DATABASE_URL` / `DIRECT_URL` — a Postgres connection string (see below)
    - `SESSION_SECRET` — a random 64-char hex string (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
+   - `GMAIL_USER` / `GMAIL_APP_PASSWORD` — the Gmail account sign-in codes are sent from (see `.env.example`)
    - `ADMIN_SETUP_CODE` — a one-time code you'll enter when you register, to become admin
 3. Push the schema and seed the 20 PL teams:
    ```
@@ -64,10 +68,12 @@ by hand:
   ([src/app/api/cron/sync/route.ts](src/app/api/cron/sync/route.ts),
   configured in [vercel.json](vercel.json)) and can also be triggered any time
   from `/admin` ("Sync fixtures & results now").
-- It also creates gameweeks for you — any of gameweek 1 through
-  `PoolConfig.numGameweeks` that don't exist yet, matched against
+- It also creates gameweeks for you — any in the
+  round's range (`PoolConfig.firstGameweek` onwards, `numGameweeks` of them)
+  that don't exist yet, matched against
   football-data.org's matchday number, with the deadline set 30 minutes before
-  that gameweek's first kickoff. It never backfills a gameweek whose deadline
+  that gameweek's first kickoff. Matches brought forward to well before the
+  rest (e.g. for a cup final) are ignored when working that out. It never backfills a gameweek whose deadline
   would already have passed (e.g. matchdays played before the pool started).
 - If a fixture gets rearranged (TV pick, postponement) before its deadline
   passes, the sync moves the deadline to match — but only for a gameweek it
@@ -81,6 +87,18 @@ by hand:
 - The free football-data.org plan is rate-limited (10 requests/minute) and
   covers this comfortably at once a day.
 
+Once a match has kicked off, its teams can't be picked for that gameweek and
+existing picks of them are locked, even if the gameweek itself is still open.
+The pick page lists any matches moved well before or after the rest. See
+[src/lib/schedule.ts](src/lib/schedule.ts).
+
+## Starting a new round
+
+`/admin/config` has a "Start a new round" form. It deletes all gameweeks,
+fixtures, results, picks and chips, clears everyone's paid flag, sets the new
+gameweek range (e.g. 20 to 38), then syncs fixtures. Player logins and teams
+are kept. There is no undo, so back up first if the old round matters.
+
 ## Backing up the database
 
 Neon's free plan only keeps 6 hours of point-in-time restore history, so
@@ -91,7 +109,7 @@ npm run db:backup
 ```
 
 Dumps every table to a timestamped JSON file under `backups/` (gitignored -
-it contains player passcode hashes, never commit it). Worth running before
+it contains player emails and passcode hashes, never commit it). Worth running before
 any risky manual change to the production database.
 
 ```bash

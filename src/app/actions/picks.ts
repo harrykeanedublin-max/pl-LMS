@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { ChipType } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requirePlayer } from "@/lib/auth";
+import { startedTeamIds } from "@/lib/schedule";
 
 export interface PickFormState {
   error?: string;
@@ -23,7 +24,10 @@ export async function submitPicksAction(
 ): Promise<PickFormState> {
   const player = await requirePlayer();
 
-  const gameweek = await prisma.gameweek.findUnique({ where: { id: gameweekId } });
+  const gameweek = await prisma.gameweek.findUnique({
+    where: { id: gameweekId },
+    include: { fixtures: true },
+  });
   if (!gameweek) return { error: "Gameweek not found." };
   if (gameweek.isLocked || gameweek.deadline.getTime() <= Date.now()) {
     return { error: "The deadline for this gameweek has passed." };
@@ -56,7 +60,14 @@ export async function submitPicksAction(
   }
 
   const existingPicks = await prisma.pick.findMany({ where: { playerId: player.id } });
+  const started = startedTeamIds(gameweek.fixtures, new Date());
+  if (existingPicks.some((p) => p.gameweekId === gameweekId && started.has(p.teamId))) {
+    return { error: "Your team's match has already kicked off, so this pick can't be changed." };
+  }
   for (const teamId of teamIds) {
+    if (started.has(teamId)) {
+      return { error: "That team's match in this gameweek has already kicked off. Pick another team." };
+    }
     const usedPick = existingPicks.find((p) => p.teamId === teamId && p.gameweekId !== gameweekId);
     if (usedPick) {
       const team = await prisma.team.findUnique({ where: { id: teamId } });

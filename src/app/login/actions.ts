@@ -1,20 +1,78 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import type { Player } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
-import { hashPasscode, verifyPasscode } from "@/lib/auth";
+import { requirePlayer, verifyPasscode } from "@/lib/auth";
+import { checkLoginCode, parseEmail, sendLoginCode } from "@/lib/loginCodes";
 
 export interface FormState {
   error?: string;
 }
 
+export interface CodeFormState extends FormState {
+  /** Set once a code is on its way, which moves the form on to asking for it. */
+  sentTo?: string;
+  /** What was typed, so an error doesn't clear the box. */
+  email?: string;
+}
+
+async function signIn(player: Player) {
+  const session = await getSession();
+  session.playerId = player.id;
+  session.playerName = player.name;
+  session.isAdmin = player.isAdmin;
+  delete session.verifiedEmail;
+  await session.save();
+}
+
+/**
+ * Sends a code to any valid address, whether or not a player has it, so the
+ * form doesn't reveal who's in the pool.
+ */
+export async function requestCodeAction(prev: CodeFormState, formData: FormData): Promise<CodeFormState> {
+  if (formData.get("changeEmail")) return {};
+  const email = parseEmail(formData.get("email"));
+  if (!email) return { error: "Enter a valid email address.", email: String(formData.get("email") ?? "") };
+
+  const { error, alreadySent } = await sendLoginCode(email);
+  // Stay on (or go to) the code step if there's an earlier code they can still use.
+  if (error) return { error, email, sentTo: alreadySent || prev.sentTo === email ? email : undefined };
+  return { sentTo: email };
+}
+
+/** Signs in the player with this email, or moves a new one on to choosing their name. */
+export async function verifyCodeAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const email = parseEmail(formData.get("email"));
+  if (!email) return { error: "Enter a valid email address." };
+  const { error } = await checkLoginCode(email, formData.get("code"));
+  if (error) return { error };
+
+  const player = await prisma.player.findUnique({ where: { email } });
+  if (player) {
+    await signIn(player);
+    redirect("/");
+  }
+
+  const session = await getSession();
+  delete session.playerId;
+  delete session.playerName;
+  delete session.isAdmin;
+  session.verifiedEmail = email;
+  await session.save();
+  redirect("/login");
+}
+
+/** Final sign-up step. The email was proven by code and is held in the encrypted session. */
 export async function registerAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await getSession();
+  const email = session.verifiedEmail;
+  if (!email) redirect("/login");
+
   const clean = (value: FormDataEntryValue | null) => String(value ?? "").trim().replace(/\s+/g, " ");
   const firstName = clean(formData.get("firstName"));
   const lastName = clean(formData.get("lastName"));
-  const passcode = String(formData.get("passcode") ?? "");
-  const confirmPasscode = String(formData.get("confirmPasscode") ?? "");
   const adminCode = String(formData.get("adminCode") ?? "");
 
   if (!firstName || !lastName) {
@@ -24,35 +82,30 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
   if (name.length > 40) {
     return { error: "Your full name must be 40 characters or fewer." };
   }
-  if (passcode.length < 4) {
-    return { error: "Passcode must be at least 4 characters." };
-  }
-  if (passcode !== confirmPasscode) {
-    return { error: "Passcodes don't match." };
-  }
 
   const nameLower = name.toLowerCase();
-  const existing = await prisma.player.findUnique({ where: { nameLower } });
+  const existing = await prisma.player.findFirst({ where: { OR: [{ nameLower }, { email }] } });
   if (existing) {
-    return { error: "That name is already taken. Try signing in, or pick a different name." };
+    return {
+      error: "That player already exists. If it's you, start again and sign in with your passcode, or ask the organiser to add your email.",
+    };
   }
 
   const isAdmin = Boolean(adminCode) && adminCode === process.env.ADMIN_SETUP_CODE;
-  const passcodeHash = await hashPasscode(passcode);
-
-  const player = await prisma.player.create({
-    data: { name, nameLower, passcodeHash, isAdmin },
-  });
-
-  const session = await getSession();
-  session.playerId = player.id;
-  session.playerName = player.name;
-  session.isAdmin = player.isAdmin;
-  await session.save();
-
+  await signIn(await prisma.player.create({ data: { name, nameLower, email, isAdmin } }));
   redirect("/");
 }
 
+export async function startAgainAction() {
+  const session = await getSession();
+  session.destroy();
+  redirect("/login");
+}
+
+/**
+ * Name and passcode sign-in, for players who haven't added an email yet. Admins
+ * can always use it, so a problem with sending email can't lock them out.
+ */
 export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const name = String(formData.get("name") ?? "").trim();
   const passcode = String(formData.get("passcode") ?? "");
@@ -61,18 +114,31 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   if (!player) {
     return { error: "No player found with that name." };
   }
+  if (!player.passcodeHash || (player.email && !player.isAdmin)) {
+    return { error: "You're set up to sign in with your email. Use that instead." };
+  }
 
   const valid = await verifyPasscode(passcode, player.passcodeHash);
   if (!valid) {
     return { error: "Wrong passcode." };
   }
 
-  const session = await getSession();
-  session.playerId = player.id;
-  session.playerName = player.name;
-  session.isAdmin = player.isAdmin;
-  await session.save();
+  await signIn(player);
+  redirect(player.email ? "/" : "/email");
+}
 
+/** Attaches an email to the signed-in player, once they've proved it's theirs. */
+export async function confirmEmailAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const me = await requirePlayer();
+  const email = parseEmail(formData.get("email"));
+  if (!email) return { error: "Enter a valid email address." };
+  const { error } = await checkLoginCode(email, formData.get("code"));
+  if (error) return { error };
+
+  const taken = await prisma.player.findUnique({ where: { email } });
+  if (taken && taken.id !== me.id) return { error: "Another player already uses that email." };
+
+  await prisma.player.update({ where: { id: me.id }, data: { email } });
   redirect("/");
 }
 

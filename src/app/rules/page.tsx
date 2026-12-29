@@ -4,11 +4,14 @@ export default async function RulesPage() {
   const config = await prisma.poolConfig.findUnique({ where: { id: "singleton" } });
   const payoutSplit: Record<string, number> = config ? JSON.parse(config.payoutSplit) : {};
 
+  const firstGameweek = config?.firstGameweek ?? 1;
+  const numGameweeks = config?.numGameweeks ?? 19;
+
   return (
     <div className="max-w-2xl flex flex-col gap-6">
       <div>
         <h1 className="font-display text-xl text-ink mb-1">{config?.poolName ?? "Premier League Pick'em"}</h1>
-        <p className="text-sub text-sm">Entry: €{config?.entryFeeEuro ?? 20} · {config?.numGameweeks ?? 19} gameweeks</p>
+        <p className="text-sub text-sm">Entry: €{config?.entryFeeEuro ?? 20} · {numGameweeks} gameweeks (GW{firstGameweek} to GW{firstGameweek + numGameweeks - 1})</p>
       </div>
 
       <section>
@@ -17,6 +20,15 @@ export default async function RulesPage() {
           <li>Each gameweek, pick one Premier League team you think will win.</li>
           <li>You can never pick the same team twice across the whole pool.</li>
           <li>Picks lock at the gameweek deadline set by the organiser.</li>
+          <li>
+            If a match is moved to well before the rest of its gameweek, the deadline stays with the
+            main block of matches. Once that match kicks off, its teams can&apos;t be picked for that
+            gameweek, and anyone who already picked one can&apos;t change it.
+          </li>
+          <li>
+            If a match is postponed, it still counts for its original gameweek. Your pick stands and the
+            points are added once it&apos;s played.
+          </li>
           <li>
             Miss a deadline and you&apos;re auto-assigned whichever of your remaining teams comes
             first alphabetically — it&apos;s used up like any other pick, but scores zero no matter

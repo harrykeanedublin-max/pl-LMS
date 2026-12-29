@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { fetchPLMatches, type FDMatch } from "@/lib/footballData";
+import { deadlineFor } from "@/lib/schedule";
 import type { Team } from "@prisma/client";
 
 /** Strips common club suffixes so e.g. "Manchester United FC" lines up with our "Manchester United". */
@@ -29,9 +30,6 @@ function resolveTeam(
   return null;
 }
 
-/** Picks stay open until 30 minutes before the first match of a gameweek kicks off. */
-const DEADLINE_BUFFER_MS = 30 * 60 * 1000;
-
 export interface SyncSummary {
   matchdaysChecked: number[];
   gameweeksCreated: number;
@@ -46,8 +44,9 @@ export interface SyncSummary {
 /**
  * Syncs fixtures/kickoffs/results from football-data.org into every Gameweek
  * whose number has matches for it (matched by number == football-data
- * matchday), creating gameweeks 1..PoolConfig.numGameweeks that don't exist
- * yet with their deadline set 30 minutes before that gameweek's first kickoff.
+ * matchday), creating any of the round's gameweeks (PoolConfig.numGameweeks of
+ * them, starting at PoolConfig.firstGameweek) that don't exist yet with their deadline set 30 minutes before that gameweek's first kickoff
+ * (ignoring matches moved well ahead of the rest, see deadlineFor).
  * Only ever touches the deadline of gameweeks it created itself
  * (Gameweek.autoManaged) - one the admin created or hand-edited is synced for
  * fixtures/results but its deadline is left alone. Backfills Team.externalId
@@ -99,16 +98,17 @@ export async function syncFromFootballData(): Promise<SyncSummary> {
     else matchesByMatchday.set(match.matchday, [match]);
   }
 
-  const firstKickoff = (matches: FDMatch[]) =>
-    new Date(Math.min(...matches.map((m) => new Date(m.utcDate).getTime())));
+  const deadlineForMatches = (matches: FDMatch[]) => deadlineFor(matches.map((m) => new Date(m.utcDate)));
 
-  const numGameweeks = poolConfig?.numGameweeks ?? 0;
-  for (let number = 1; number <= numGameweeks; number += 1) {
+  const firstGameweek = poolConfig?.firstGameweek ?? 1;
+  const lastGameweek = firstGameweek + (poolConfig?.numGameweeks ?? 0) - 1;
+  for (let number = firstGameweek; number <= lastGameweek; number += 1) {
     if (gameweekByNumber.has(number)) continue;
     const matches = matchesByMatchday.get(number);
     if (!matches || matches.length === 0) continue;
 
-    const deadline = new Date(firstKickoff(matches).getTime() - DEADLINE_BUFFER_MS);
+    const deadline = deadlineForMatches(matches);
+    if (!deadline) continue;
     // Never auto-create a gameweek whose deadline has already passed (e.g.
     // matchdays played before this pool/this feature started) - it'd be dead
     // on arrival, nobody could ever pick for it.
@@ -127,8 +127,8 @@ export async function syncFromFootballData(): Promise<SyncSummary> {
     summary.matchdaysChecked.push(matchday);
 
     if (gameweek.autoManaged && !gameweek.isLocked && gameweek.deadline.getTime() > Date.now()) {
-      const deadline = new Date(firstKickoff(matches).getTime() - DEADLINE_BUFFER_MS);
-      if (deadline.getTime() !== gameweek.deadline.getTime()) {
+      const deadline = deadlineForMatches(matches);
+      if (deadline && deadline.getTime() !== gameweek.deadline.getTime()) {
         await prisma.gameweek.update({ where: { id: gameweek.id }, data: { deadline } });
         gameweek.deadline = deadline;
         summary.deadlinesAdjusted += 1;

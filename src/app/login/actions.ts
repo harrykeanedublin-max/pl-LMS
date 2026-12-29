@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Player } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -155,6 +156,12 @@ export async function confirmEmailAction(_prev: FormState, formData: FormData): 
 
   await prisma.player.update({ where: { id: me.id }, data: { email } });
   redirect("/");
+}
+
+export async function toggleRemindersAction() {
+  const me = await requirePlayer();
+  await prisma.player.update({ where: { id: me.id }, data: { wantsReminders: !me.wantsReminders } });
+  revalidatePath("/email");
 }
 
 export async function logoutAction() {

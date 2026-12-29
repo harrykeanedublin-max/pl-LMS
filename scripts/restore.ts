@@ -44,7 +44,7 @@ async function main() {
   const backup: Backup = {
     ...raw,
     players: withDates(raw.players, ["createdAt"]),
-    gameweeks: withDates(raw.gameweeks, ["deadline"]),
+    gameweeks: withDates(raw.gameweeks, ["deadline", "remindersSentAt"]),
     fixtures: withDates(raw.fixtures, ["kickoff"]),
     chipUsages: withDates(raw.chipUsages, ["usedAt"]),
     picks: withDates(raw.picks, ["createdAt"]),

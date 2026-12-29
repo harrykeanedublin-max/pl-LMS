@@ -96,6 +96,12 @@ existing picks of them are locked, even if the gameweek itself is still open.
 The pick page lists any matches moved well before or after the rest. See
 [src/lib/schedule.ts](src/lib/schedule.ts).
 
+## Deadline reminders
+
+Every morning a job checks whether the next deadline is that day. If so, it
+emails each player who hasn't picked yet, once per gameweek. Players can turn
+this off on `/email`. See [src/lib/reminders.ts](src/lib/reminders.ts).
+
 ## Starting a new round
 
 `/admin/config` has a "Start a new round" form. It deletes all gameweeks,

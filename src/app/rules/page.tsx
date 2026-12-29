@@ -10,7 +10,7 @@ export default async function RulesPage() {
   return (
     <div className="max-w-2xl flex flex-col gap-6">
       <div>
-        <h1 className="font-display text-xl text-ink mb-1">{config?.poolName ?? "Premier League Pick'em"}</h1>
+        <h1 className="font-display text-xl text-ink mb-1">{config?.poolName ?? "Premier League LMS"}</h1>
         <p className="text-sub text-sm">Entry: €{config?.entryFeeEuro ?? 20} · {numGameweeks} gameweeks (GW{firstGameweek} to GW{firstGameweek + numGameweeks - 1})</p>
       </div>
 

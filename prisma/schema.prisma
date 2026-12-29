@@ -125,7 +125,7 @@ model Pick {
 
 model PoolConfig {
   id           String @id @default("singleton")
-  poolName     String @default("Premier League Pick'em")
+  poolName     String @default("Premier League LMS")
   entryFeeEuro Int    @default(20)
   // The round covers numGameweeks PL matchdays starting at firstGameweek
   // (e.g. 20 and 19 for the second half of the season, gameweeks 20-38).

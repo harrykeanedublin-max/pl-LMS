@@ -15,7 +15,7 @@ const karla = Karla({
 
 export const metadata: Metadata = {
   title: "Not LMS 2",
-  description: "Premier League weekly team pick'em pool",
+  description: "Weekly Premier League LMS",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

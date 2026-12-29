@@ -1,0 +1,24 @@
+import type { Metadata } from "next";
+import { Press_Start_2P } from "next/font/google";
+import { requirePlayer } from "@/lib/auth";
+import CreditsRoll, { type Credit } from "@/components/CreditsRoll";
+
+const pixel = Press_Start_2P({ weight: "400", subsets: ["latin"] });
+
+export const metadata: Metadata = { title: "Credits | Not LMS 2" };
+
+const CREDITS: Credit[] = [
+  { role: "Executive producer", name: "Harry Keane" },
+  { role: "Director", name: "Harry Keane" },
+  { role: "Game design", name: "Harry Keane" },
+  { role: "Lead programmer", name: "Harry Keane" },
+  { role: "Graphics", name: "Harry Keane" },
+  { role: "Music and sound", name: "Harry Keane" },
+  { role: "Play testing", name: "Harry Keane" },
+  { role: "Creator of the much maligned and permanently sunset Desmond Chip", name: "Tom Muldowney" },
+];
+
+export default async function CreditsPage() {
+  await requirePlayer();
+  return <CreditsRoll credits={CREDITS} fontClass={pixel.className} />;
+}

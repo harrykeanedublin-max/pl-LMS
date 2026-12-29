@@ -23,6 +23,7 @@ export default async function Nav() {
         { href: "/table", label: "PL Table" },
         { href: "/rules", label: "Rules" },
         { href: "/email", label: "Email" },
+        { href: "/credits", label: "Credits" },
         ...(session.isAdmin ? [{ href: "/admin", label: "Admin", admin: true }] : []),
       ]
     : [

@@ -5,7 +5,7 @@ import CreditsRoll, { type Credit } from "@/components/CreditsRoll";
 
 const pixel = Press_Start_2P({ weight: "400", subsets: ["latin"] });
 
-export const metadata: Metadata = { title: "Credits | Not LMS 2" };
+export const metadata: Metadata = { title: "Acknowledgements | Not LMS 2" };
 
 const CREDITS: Credit[] = [
   { role: "Executive producer", name: "Harry Keane" },
@@ -22,7 +22,7 @@ const CREDITS: Credit[] = [
   },
 ];
 
-export default async function CreditsPage() {
+export default async function AcknowledgementsPage() {
   await requirePlayer();
   return <CreditsRoll credits={CREDITS} fontClass={pixel.className} />;
 }

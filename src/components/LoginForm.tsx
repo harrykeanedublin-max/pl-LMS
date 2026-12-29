@@ -14,7 +14,7 @@ export default function LoginForm() {
       <h1 className="font-display text-xl text-ink mb-1">Sign in</h1>
       <p className="text-sub mb-6">
         {usePasscode
-          ? "Sign in with your old passcode, then add your email so you won't need it again."
+          ? "Sign in with your name and passcode, then add your email."
           : "Enter your email and we'll send you a code. New players can join this way too."}
       </p>
 
@@ -32,9 +32,6 @@ export default function LoginForm() {
       )}
 
       <div className="mt-8 border-t border-line pt-4 text-sm">
-        {!usePasscode && (
-          <p className="text-sub">Already playing but haven&apos;t added your email? Use your passcode one last time.</p>
-        )}
         <button type="button" onClick={() => setUsePasscode(!usePasscode)} className="py-2 text-forest hover:underline">
           {usePasscode ? "Sign in with email instead" : "Sign in with a passcode"}
         </button>

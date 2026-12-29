@@ -1,6 +1,6 @@
-# PL Pick'em
+# PL LMS
 
-A weekly Premier League team pick'em pool for a group of friends. Each gameweek every
+A weekly Premier League LMS for a group of friends. Each gameweek every
 player picks one PL team they think will win (never the same team twice across the
 pool). Wins score 3 points, draws 1, losses 0. Three one-time chips add variety:
 

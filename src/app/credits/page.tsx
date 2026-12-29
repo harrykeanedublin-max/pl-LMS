@@ -12,10 +12,14 @@ const CREDITS: Credit[] = [
   { role: "Director", name: "Harry Keane" },
   { role: "Game design", name: "Harry Keane" },
   { role: "Lead programmer", name: "Harry Keane" },
-  { role: "Graphics", name: "Harry Keane" },
+  { role: "Chief visionary", name: "Harry Keane" },
   { role: "Music and sound", name: "Harry Keane" },
-  { role: "Play testing", name: "Harry Keane" },
-  { role: "Creator of the much maligned and permanently sunset Desmond Chip", name: "Tom Muldowney" },
+  { role: "Creative director", name: "Harry Keane" },
+  {
+    role: "Creator of the much maligned and permanently sunset Desmond Chip",
+    name: "Tom Muldowney",
+    note: "May God have mercy on his soul",
+  },
 ];
 
 export default async function CreditsPage() {

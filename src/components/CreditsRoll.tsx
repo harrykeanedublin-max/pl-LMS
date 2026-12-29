@@ -1,21 +1,13 @@
-"use client";
-
-import { useState } from "react";
-import Link from "next/link";
 import styles from "./CreditsRoll.module.css";
 
 export interface Credit {
   role: string;
   name: string;
+  note?: string;
 }
-
-const BUTTON =
-  "flex min-h-12 items-center justify-center border-[3px] border-white bg-[#0b1030] px-3 text-[11px] whitespace-nowrap text-white hover:text-[#ffd84a]";
 
 /** End-of-game credits: names scroll up a night sky behind a pixel-art pitch. */
 export default function CreditsRoll({ credits, fontClass }: { credits: Credit[]; fontClass: string }) {
-  const [paused, setPaused] = useState(false);
-
   return (
     <section
       className={`${fontClass} relative -mx-4 -my-8 flex h-[calc(100svh-59px)] min-h-[30rem] flex-col overflow-hidden bg-[#0b1030] text-white sm:mx-auto sm:my-0 sm:max-w-md`}
@@ -29,12 +21,13 @@ export default function CreditsRoll({ credits, fontClass }: { credits: Credit[];
 
       <div className={`${styles.window} relative flex-1`}>
         <div
-          className={`${styles.roll} ${paused ? styles.paused : ""} flex flex-col gap-11 px-6 py-4 text-center uppercase`}
+          className={`${styles.roll} flex flex-col gap-11 px-6 py-4 text-center uppercase`}
         >
-          {credits.map(({ role, name }) => (
+          {credits.map(({ role, name, note }) => (
             <div key={role} className="flex flex-col gap-3">
               <p className="text-xs leading-relaxed text-[#7fe0ff]">{role}</p>
               <p className="text-sm leading-relaxed">{name}</p>
+              {note && <p className="text-[10px] leading-relaxed text-[#c3ccff]">{note}</p>}
             </div>
           ))}
           <p className="text-sm leading-loose text-[#ffd84a]">
@@ -46,14 +39,7 @@ export default function CreditsRoll({ credits, fontClass }: { credits: Credit[];
       </div>
 
       {/* Leaves the pitch showing below the names. */}
-      <div className="relative flex h-46 shrink-0 items-end justify-center gap-3 px-4 pb-5">
-        <button type="button" onClick={() => setPaused(!paused)} className={`${BUTTON} ${styles.pause}`}>
-          {paused ? "PLAY" : "PAUSE"}
-        </button>
-        <Link href="/" className={BUTTON}>
-          BACK TO GAME
-        </Link>
-      </div>
+      <div className="h-46 shrink-0" />
     </section>
   );
 }

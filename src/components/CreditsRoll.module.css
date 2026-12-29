@@ -10,10 +10,6 @@
   animation-delay: -3s;
 }
 
-.paused {
-  animation-play-state: paused;
-}
-
 @keyframes roll {
   from {
     transform: translateY(100cqh);
@@ -29,8 +25,5 @@
   }
   .roll {
     animation: none;
-  }
-  .pause {
-    display: none;
   }
 }

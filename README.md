@@ -8,6 +8,10 @@ pool). Wins score 3 points, draws 1, losses 0. Three one-time chips add variety:
 - **Gamble** — that gameweek's pick scores win 6 / draw 0 / loss -3 instead of the normal scoring.
 - **Clean sheet** — +2 points if your picked team doesn't concede.
 
+Players level on points at the end are separated by a goals prediction, made before the
+round's first deadline: closest to the total goals in the round's matches wins the tie
+([src/lib/round.ts](src/lib/round.ts)). Sign-ups close at that same deadline.
+
 Players sign in with their email: the app sends a 6-digit code, and signing in lasts 180
 days. Players from before email sign-in use their name and passcode once more, then add
 their email (or the organiser adds it from `/admin/players`). Admins keep a passcode as a

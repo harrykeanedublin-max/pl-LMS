@@ -1,7 +1,7 @@
 import { ChipType } from "@prisma/client";
 import { requirePlayer } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { computeStandings } from "@/lib/scoring";
+import { loadStandings } from "@/lib/standings";
 
 const CHIP_ICON: Record<ChipType, string> = {
   [ChipType.DOUBLE_UP]: "2x",
@@ -12,41 +12,13 @@ const CHIP_ICON: Record<ChipType, string> = {
 export default async function StandingsPage() {
   await requirePlayer();
 
-  const [players, picks, fixtures, chipUsages, config] = await Promise.all([
-    prisma.player.findMany({ orderBy: { name: "asc" } }),
-    prisma.pick.findMany({ include: { team: true } }),
-    prisma.fixture.findMany({ where: { played: true } }),
-    prisma.chipUsage.findMany(),
+  const [{ round, rows }, paidPlayers, config] = await Promise.all([
+    loadStandings(),
+    prisma.player.count({ where: { paid: true } }),
     prisma.poolConfig.findUnique({ where: { id: "singleton" } }),
   ]);
-
-  const fixturesByGameweekAndTeam = new Map<string, (typeof fixtures)[number]>();
-  for (const f of fixtures) {
-    fixturesByGameweekAndTeam.set(`${f.gameweekId}:${f.homeTeamId}`, f);
-    fixturesByGameweekAndTeam.set(`${f.gameweekId}:${f.awayTeamId}`, f);
-  }
-
-  const activeChipsByPlayerAndGameweek = new Map<string, Set<ChipType>>();
-  const chipsUsedByPlayer = new Map<string, ChipType[]>();
-  for (const usage of chipUsages) {
-    const key = `${usage.playerId}:${usage.gameweekId}`;
-    if (!activeChipsByPlayerAndGameweek.has(key)) activeChipsByPlayerAndGameweek.set(key, new Set());
-    activeChipsByPlayerAndGameweek.get(key)!.add(usage.chipType);
-
-    if (!chipsUsedByPlayer.has(usage.playerId)) chipsUsedByPlayer.set(usage.playerId, []);
-    chipsUsedByPlayer.get(usage.playerId)!.push(usage.chipType);
-  }
-
-  const standings = computeStandings({
-    players,
-    picks,
-    fixturesByGameweekAndTeam,
-    activeChipsByPlayerAndGameweek,
-    chipsUsedByPlayer,
-  });
-
-  const paidPlayers = players.filter((p) => p.paid).length;
   const pot = paidPlayers * (config?.entryFeeEuro ?? 20);
+  const anyResults = rows.some((row) => row.playedPicks > 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -55,6 +27,13 @@ export default async function StandingsPage() {
         <p className="text-sub text-sm">
           Pot so far: €{pot} ({paidPlayers} paid entries × €{config?.entryFeeEuro ?? 20})
         </p>
+        {round.hasStarted && (
+          <p className="text-sub text-sm">
+            {round.isComplete
+              ? `Final goals total: ${round.goals}. Level players are split by the closest prediction.`
+              : `Goals so far: ${round.goals}. Level players share a place until the round ends, then the closest goals prediction goes ahead.`}
+          </p>
+        )}
       </div>
 
       <div className="overflow-x-auto">
@@ -65,22 +44,27 @@ export default async function StandingsPage() {
             <th className="py-2 pr-4">Player</th>
             <th className="py-2 pr-4">Points</th>
             <th className="py-2 pr-4">Pending</th>
+            {round.hasStarted && <th className="py-2 pr-4">Goals prediction</th>}
             <th className="py-2 pr-4">Chips used</th>
           </tr>
         </thead>
         <tbody>
-          {standings.map((row, i) => (
+          {rows.map((row) => (
             <tr
               key={row.playerId}
-              className={`border-b border-dashed border-line ${i === 0 ? "bg-mustard/15" : ""}`}
+              className={`border-b border-dashed border-line ${anyResults && row.place === 1 ? "bg-mustard/15" : ""}`}
             >
-              <td className="py-2 pr-4 text-sub">{i + 1}</td>
+              <td className="py-2 pr-4 text-sub">
+                {row.place}
+                {row.isJoint && "="}
+              </td>
               <td className="py-2 pr-4 font-medium">
-                {i === 0 && <span className="mr-1">🏆</span>}
+                {anyResults && row.place === 1 && <span className="mr-1">🏆</span>}
                 {row.playerName}
               </td>
               <td className="py-2 pr-4 font-semibold">{row.points}</td>
               <td className="py-2 pr-4 text-sub">{row.pendingPicks || ""}</td>
+              {round.hasStarted && <td className="py-2 pr-4 text-sub">{row.goalsPrediction ?? "None"}</td>}
               <td className="py-2 pr-4">
                 {row.chipsUsed.map((c) => (
                   <span key={c} title={c} className="mr-1">

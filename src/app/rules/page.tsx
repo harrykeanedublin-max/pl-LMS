@@ -34,6 +34,27 @@ export default async function RulesPage() {
             first alphabetically — it&apos;s used up like any other pick, but scores zero no matter
             the result.
           </li>
+          <li>New players can join until the gameweek {firstGameweek} deadline.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="font-display text-sm text-ink mb-2">Goals prediction</h2>
+        <ul className="list-disc pl-5 text-sm text-ink space-y-1">
+          <li>
+            Before the gameweek {firstGameweek} deadline, predict how many goals will be scored in total
+            across every Premier League match from gameweek {firstGameweek} to {firstGameweek + numGameweeks - 1}.
+            You need to do this before you can save your first pick.
+          </li>
+          <li>
+            It scores no points. It only separates players who finish level: whoever is closest goes
+            ahead, whether their guess was too high or too low.
+          </li>
+          <li>
+            Still level after that? You share the place, and the prizes for the places you cover are
+            added together and split equally.
+          </li>
+          <li>Matches postponed from before gameweek {firstGameweek} don&apos;t count.</li>
         </ul>
       </section>
 

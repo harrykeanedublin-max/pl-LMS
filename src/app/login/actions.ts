@@ -5,6 +5,7 @@ import type { Player } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { requirePlayer, verifyPasscode } from "@/lib/auth";
+import { getRound } from "@/lib/round";
 import { checkLoginCode, parseEmail, sendLoginCode } from "@/lib/loginCodes";
 
 export interface FormState {
@@ -85,6 +86,11 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
 
   const nameLower = name.toLowerCase();
   const isAdmin = Boolean(adminCode) && adminCode === process.env.ADMIN_SETUP_CODE;
+  // Admins can still be added, so the organiser can't be shut out.
+  if (!isAdmin && (await getRound()).hasStarted) {
+    return { error: "Sign-ups are closed, because this round has already started." };
+  }
+
   const existing = await prisma.player.findUnique({ where: { nameLower } });
   if (existing) {
     // Someone from an earlier round, back for a new one: let them carry on under

@@ -11,7 +11,7 @@ export default function StartNewRoundForm() {
   return (
     <form action={formAction} className="flex flex-col gap-4 max-w-sm rounded-md border border-line p-4">
       <p className="text-sm text-sub">
-        Permanently deletes every pick, chip, gameweek, fixture and result, and marks everyone as not paid.
+        Permanently deletes every pick, chip, goals prediction, gameweek, fixture and result, and marks everyone as not paid.
         Player logins, teams and the other pool settings are kept.
       </p>
       <div className="flex gap-3">

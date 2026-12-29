@@ -5,6 +5,7 @@ import { ChipType } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requirePlayer } from "@/lib/auth";
 import { startedTeamIds } from "@/lib/schedule";
+import { getRound, MAX_GOALS_PREDICTION } from "@/lib/round";
 
 export interface PickFormState {
   error?: string;
@@ -16,6 +17,23 @@ const CHIP_LABELS: Record<ChipType, string> = {
   [ChipType.GAMBLE]: "gamble",
   [ChipType.CLEAN_SHEET]: "clean sheet",
 };
+
+/** Saves the tie-break prediction. Can be changed until the round's first deadline. */
+export async function saveGoalsPredictionAction(_prev: PickFormState, formData: FormData): Promise<PickFormState> {
+  const player = await requirePlayer();
+  const raw = String(formData.get("goals") ?? "").trim();
+  const goals = Number(raw);
+  if (!/^\d+$/.test(raw) || goals < 1 || goals > MAX_GOALS_PREDICTION) {
+    return { error: `Enter a whole number from 1 to ${MAX_GOALS_PREDICTION}.` };
+  }
+  if ((await getRound()).hasStarted) {
+    return { error: "The round has started, so predictions are closed." };
+  }
+
+  await prisma.player.update({ where: { id: player.id }, data: { goalsPrediction: goals } });
+  revalidatePath("/");
+  return { success: "Prediction saved." };
+}
 
 export async function submitPicksAction(
   gameweekId: string,
@@ -31,6 +49,10 @@ export async function submitPicksAction(
   if (!gameweek) return { error: "Gameweek not found." };
   if (gameweek.isLocked || gameweek.deadline.getTime() <= Date.now()) {
     return { error: "The deadline for this gameweek has passed." };
+  }
+
+  if (player.goalsPrediction === null && !(await getRound()).hasStarted) {
+    return { error: "Make your goals prediction first, then save your pick." };
   }
 
   const chipRaw = String(formData.get("chip") ?? "");
@@ -76,6 +98,9 @@ export async function submitPicksAction(
   }
 
   await prisma.$transaction([
+    // Makes simultaneous saves (a double tap, two tabs) queue up, so the last one
+    // replaces the others instead of leaving the player with two picks.
+    prisma.$executeRaw`SELECT 1 FROM "Player" WHERE "id" = ${player.id} FOR UPDATE`,
     prisma.pick.deleteMany({ where: { playerId: player.id, gameweekId } }),
     prisma.chipUsage.deleteMany({ where: { playerId: player.id, gameweekId } }),
     ...teamIds.map((teamId) =>

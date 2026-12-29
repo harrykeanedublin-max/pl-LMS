@@ -84,14 +84,23 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
   }
 
   const nameLower = name.toLowerCase();
-  const existing = await prisma.player.findFirst({ where: { OR: [{ nameLower }, { email }] } });
+  const isAdmin = Boolean(adminCode) && adminCode === process.env.ADMIN_SETUP_CODE;
+  const existing = await prisma.player.findUnique({ where: { nameLower } });
   if (existing) {
-    return {
-      error: "That player already exists. If it's you, start again and sign in with your passcode, or ask the organiser to add your email.",
-    };
+    // Someone from an earlier round, back for a new one: let them carry on under
+    // the same name. Never for an admin, a player who already has an email, or
+    // one with picks in this round, as a name alone doesn't prove who they are.
+    const claimed = await prisma.player.updateMany({
+      where: { id: existing.id, email: null, isAdmin: false, picks: { none: {} } },
+      data: { name, email, isAdmin, passcodeHash: null },
+    });
+    if (claimed.count === 0) {
+      return { error: "Someone already plays under that name. Try adding a middle initial, or ask the organiser." };
+    }
+    await signIn(await prisma.player.findUniqueOrThrow({ where: { id: existing.id } }));
+    redirect("/");
   }
 
-  const isAdmin = Boolean(adminCode) && adminCode === process.env.ADMIN_SETUP_CODE;
   await signIn(await prisma.player.create({ data: { name, nameLower, email, isAdmin } }));
   redirect("/");
 }

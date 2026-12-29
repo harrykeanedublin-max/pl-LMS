@@ -11,8 +11,7 @@ export default function RegisterForm({ email }: { email: string }) {
     <div className="max-w-sm mx-auto">
       <h1 className="font-display text-xl text-ink mb-1">Join the pool</h1>
       <p className="text-sub mb-6 break-words">
-        {email} is confirmed, but no player uses it yet. If you&apos;ve played before, don&apos;t create a second
-        player: start again and use your passcode.
+        {email} is confirmed. Add your name and you&apos;re in.
       </p>
       <form action={formAction} className="flex flex-col gap-4">
         <Field label="First name" name="firstName" autoComplete="given-name" />

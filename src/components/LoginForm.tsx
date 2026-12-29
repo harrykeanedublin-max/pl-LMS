@@ -5,7 +5,7 @@ import { loginAction, verifyCodeAction, type FormState } from "@/app/login/actio
 import EmailCodeForm from "@/components/EmailCodeForm";
 import Field, { SubmitButton } from "@/components/Field";
 
-export default function LoginForm() {
+export default function LoginForm({ signUpsOpen }: { signUpsOpen: boolean }) {
   const [usePasscode, setUsePasscode] = useState(false);
   const [state, formAction, pending] = useActionState<FormState, FormData>(loginAction, {});
 
@@ -15,7 +15,7 @@ export default function LoginForm() {
       <p className="text-sub mb-6">
         {usePasscode
           ? "Sign in with your name and passcode, then add your email."
-          : "Enter your email and we'll send you a code. New players can join this way too."}
+          : `Enter your email and we'll send you a code.${signUpsOpen ? " New players can join this way too." : ""}`}
       </p>
 
       {usePasscode ? (

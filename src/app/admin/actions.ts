@@ -527,7 +527,7 @@ export async function updateConfigAction(_prev: ActionState, formData: FormData)
  * Wipes the current round and points the pool at a new range of gameweeks.
  * Keeps players (and their passcodes), teams, and the other pool settings;
  * deletes all gameweeks (cascading to fixtures, picks and chips) and clears
- * everyone's paid flag. Irreversible, so the admin has to type RESET. Then
+ * everyone's goals prediction and paid flag. Irreversible, so the admin has to type RESET. Then
  * runs a sync so the new gameweeks are open for picks straight away.
  */
 export async function startNewRoundAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -545,7 +545,7 @@ export async function startNewRoundAction(_prev: ActionState, formData: FormData
   const numGameweeks = lastGameweek - firstGameweek + 1;
   await prisma.$transaction([
     prisma.gameweek.deleteMany(),
-    prisma.player.updateMany({ data: { paid: false } }),
+    prisma.player.updateMany({ data: { paid: false, goalsPrediction: null } }),
     prisma.poolConfig.upsert({
       where: { id: "singleton" },
       update: { firstGameweek, numGameweeks },

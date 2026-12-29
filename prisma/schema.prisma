@@ -19,6 +19,8 @@ model Player {
   passcodeHash String?
   isAdmin      Boolean     @default(false)
   paid         Boolean     @default(false)
+  // Tie-break: total goals this player predicted for the round's matches.
+  goalsPrediction Int?
   createdAt    DateTime    @default(now())
   picks        Pick[]
   chipUsages   ChipUsage[]

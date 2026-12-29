@@ -3,8 +3,14 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import LoginForm from "@/components/LoginForm";
 import RegisterForm from "@/components/RegisterForm";
+import SignUpsClosed from "@/components/SignUpsClosed";
+import { getRound } from "@/lib/round";
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await getSession();
 
   if (session.playerId) {
@@ -16,7 +22,15 @@ export default async function LoginPage() {
     if (player) redirect("/");
   }
 
-  if (session.verifiedEmail) return <RegisterForm email={session.verifiedEmail} />;
+  const { hasStarted } = await getRound();
+  if (session.verifiedEmail) {
+    // The form itself stays reachable at /login?admin for the organiser's admin code.
+    return hasStarted && !("admin" in (await searchParams)) ? (
+      <SignUpsClosed email={session.verifiedEmail} />
+    ) : (
+      <RegisterForm email={session.verifiedEmail} />
+    );
+  }
 
-  return <LoginForm />;
+  return <LoginForm signUpsOpen={!hasStarted} />;
 }

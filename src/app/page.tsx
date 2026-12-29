@@ -5,6 +5,8 @@ import { emailIsConfigured } from "@/lib/email";
 import Link from "next/link";
 import PickForm, { type ChipStatus } from "@/components/PickForm";
 import TeamCrest from "@/components/TeamCrest";
+import GoalsPredictionForm from "@/components/GoalsPredictionForm";
+import { getRound, MAX_GOALS_PREDICTION } from "@/lib/round";
 import MovedFixtures from "@/components/MovedFixtures";
 import { startedTeamIds } from "@/lib/schedule";
 import { CHIP_LABEL, pointsForPick, resultForTeam } from "@/lib/scoring";
@@ -62,7 +64,7 @@ export default async function DashboardPage() {
   const player = await requirePlayer();
   const now = new Date();
 
-  const [currentGameweek, allTeams, myPicks, myChipUsages, previousGameweek, config] = await Promise.all([
+  const [currentGameweek, allTeams, myPicks, myChipUsages, previousGameweek, config, round] = await Promise.all([
     // "Coming up": whichever gameweek is currently open for picks - its
     // fixture schedule isn't sensitive (it's already public on /fixtures),
     // only picks are, so this doesn't need the reveal gating below.
@@ -94,6 +96,7 @@ export default async function DashboardPage() {
       },
     }),
     prisma.poolConfig.findUnique({ where: { id: "singleton" } }),
+    getRound(now),
   ]);
 
   const usedTeamIdsElsewhere = new Set(
@@ -150,6 +153,18 @@ export default async function DashboardPage() {
         <div className="rounded-md border border-mustard bg-mustard/10 px-4 py-3 text-sm text-forest-dark">
           You&apos;re marked as not yet paid for this pool. Sort your €{config?.entryFeeEuro ?? 20} entry with the organiser.
         </div>
+      )}
+
+      {round.startsAt && !round.hasStarted && (
+        <section>
+          <h2 className="font-display text-xl text-ink mb-1">Goals prediction</h2>
+          <p className="text-sub mb-4">
+            How many goals will be scored in total across all {round.matches} matches from gameweek{" "}
+            {round.firstGameweek} to {round.lastGameweek}? The closest wins if players finish level on points.
+            You can change it until {formatIrishDateTime(round.startsAt)}.
+          </p>
+          <GoalsPredictionForm current={player.goalsPrediction} max={MAX_GOALS_PREDICTION} />
+        </section>
       )}
 
       <section>

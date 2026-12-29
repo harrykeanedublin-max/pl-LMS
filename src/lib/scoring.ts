@@ -67,7 +67,7 @@ export interface StandingsRow {
 }
 
 /**
- * Computes the full leaderboard from raw rows. `picks` must include their `fixture`
+ * Adds up everyone's points from raw rows (see rankStandings for places). `picks` must include their `fixture`
  * (matched on gameweekId + teamId) and `activeChipsByPlayerAndGameweek` maps
  * `${playerId}:${gameweekId}` to the set of chips that player had active that week.
  */
@@ -117,4 +117,39 @@ export function computeStandings(params: {
   }
 
   return Array.from(rows.values()).sort((a, b) => b.points - a.points);
+}
+
+export interface RankedRow extends StandingsRow {
+  /** Finishing place. Players who can't be separated share one, and the next place is skipped. */
+  place: number;
+  isJoint: boolean;
+  goalsPrediction: number | null;
+}
+
+/**
+ * Turns points into places. Level players share a place until the round is
+ * over; then `finalGoals` is given, and whoever predicted closest to it goes
+ * ahead (too high or too low counts the same, and no prediction comes last).
+ */
+export function rankStandings(
+  rows: StandingsRow[],
+  predictions: Map<string, number | null>,
+  finalGoals: number | null
+): RankedRow[] {
+  const missedBy = (row: StandingsRow) => {
+    if (finalGoals === null) return 0;
+    const prediction = predictions.get(row.playerId) ?? null;
+    return prediction === null ? Number.MAX_SAFE_INTEGER : Math.abs(prediction - finalGoals);
+  };
+  const compare = (a: StandingsRow, b: StandingsRow) => b.points - a.points || missedBy(a) - missedBy(b);
+
+  return [...rows].sort(compare).map((row, _i, sorted) => {
+    const level = sorted.filter((other) => compare(row, other) === 0);
+    return {
+      ...row,
+      place: sorted.indexOf(level[0]) + 1,
+      isJoint: level.length > 1,
+      goalsPrediction: predictions.get(row.playerId) ?? null,
+    };
+  });
 }

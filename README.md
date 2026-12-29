@@ -102,7 +102,13 @@ are kept. There is no undo, so back up first if the old round matters.
 ## Backing up the database
 
 Neon's free plan only keeps 6 hours of point-in-time restore history, so
-there's a manual backup/restore pair for anything longer:
+the app emails a full backup to its own Gmail account (`GMAIL_USER`) every
+Tuesday morning, and `/admin` has a button to send one at any time. Passcode
+hashes are left out of emailed backups, so after restoring one, admins need to
+set their fallback passcode again. To restore, download the attachment and use
+`db:restore` below.
+
+There's also a manual backup, run from a computer:
 
 ```bash
 npm run db:backup

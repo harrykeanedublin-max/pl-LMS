@@ -14,7 +14,8 @@ export default async function Nav() {
 
   const links = signedIn
     ? [
-        { href: "/", label: "This Week" },
+        { href: "/", label: "Home" },
+        { href: "/pick", label: "My Pick" },
         { href: "/fixtures", label: "Fixtures" },
         { href: "/picks", label: "Picks" },
         { href: "/teams", label: "Teams" },

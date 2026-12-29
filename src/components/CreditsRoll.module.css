@@ -1,0 +1,29 @@
+/* Sized as a container so the roll can start exactly one window-height down,
+   whatever the phone, and finish once the last line has left the top. */
+.window {
+  container-type: size;
+  overflow: hidden;
+}
+
+.roll {
+  animation: roll 32s linear infinite;
+  animation-delay: -3s;
+}
+
+@keyframes roll {
+  from {
+    transform: translateY(100cqh);
+  }
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .window {
+    overflow-y: auto;
+  }
+  .roll {
+    animation: none;
+  }
+}

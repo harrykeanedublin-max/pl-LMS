@@ -23,6 +23,7 @@ export default async function Nav() {
         { href: "/table", label: "PL Table" },
         { href: "/rules", label: "Rules" },
         { href: "/email", label: "Email" },
+        { href: "/acknowledgements", label: "Acknowledgements" },
         ...(session.isAdmin ? [{ href: "/admin", label: "Admin", admin: true }] : []),
       ]
     : [
@@ -32,13 +33,13 @@ export default async function Nav() {
 
   return (
     <header className="relative border-b-[3px] border-forest-dark bg-forest text-cream">
-      <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div className="max-w-4xl xl:max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
         <Link href="/" className="font-display text-base tracking-tight text-cream">
           Not LMS 2
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden lg:flex items-center gap-5 text-sm">
+        <nav className="hidden xl:flex items-center gap-5 text-sm whitespace-nowrap">
           {links.map((l) => (
             <Link
               key={l.href}
